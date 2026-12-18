@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NexQA — 게임 QA 관리 콘솔</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">N</span><div><strong>NexQA</strong><small>QA CONTROL</small></div></div>
+      <nav>
+        <button class="nav-item active" data-view="dashboard"><span>▦</span> 대시보드</button>
+        <button class="nav-item" data-view="tests"><span>✓</span> 테스트 케이스</button>
+        <button class="nav-item" data-view="bugs"><span>⚠</span> 버그 관리</button>
+      </nav>
+      <div class="sidebar-footer"><span class="status-dot"></span> 로컬 데이터 저장 중</div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><p class="eyebrow">GAME QA WORKSPACE</p><h1 id="pageTitle">대시보드</h1></div>
+        <div class="top-actions">
+          <button id="exportCsv" class="btn secondary">CSV 내보내기</button>
+          <button id="resetData" class="icon-btn" title="샘플 데이터 복원">↻</button>
+        </div>
+      </header>
+
+      <section id="dashboardView" class="view active">
+        <div class="metrics">
+          <article class="metric"><span>전체 테스트</span><strong id="metricTotal">0</strong><small id="metricTotalSub">등록된 케이스</small></article>
+          <article class="metric pass"><span>PASS</span><strong id="metricPass">0</strong><small id="metricPassSub">0%</small></article>
+          <article class="metric fail"><span>FAIL</span><strong id="metricFail">0</strong><small id="metricFailSub">실패 케이스</small></article>
+          <article class="metric na"><span>N/A</span><strong id="metricNa">0</strong><small id="metricNaSub">미실행 제외</small></article>
+          <article class="metric success"><span>테스트 성공률</span><strong id="metricRate">0%</strong><small>실행 대비 PASS</small></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="panel chart-panel"><div class="panel-head"><div><p class="eyebrow">TEST RESULT</p><h2>결과별 통계</h2></div></div><div class="chart-wrap"><canvas id="resultChart"></canvas></div></article>
+          <article class="panel recent-panel"><div class="panel-head"><div><p class="eyebrow">ACTIVITY</p><h2>최근 테스트 내역</h2></div></div><div id="recentTests" class="recent-list"></div></article>
+        </div>
+      </section>
+
+      <section id="testsView" class="view">
+        <div class="toolbar">
+          <div class="search-box">⌕ <input id="testSearch" placeholder="ID 또는 제목 검색"></div>
+          <select id="resultFilter"><option value="">전체 결과</option><option>PASS</option><option>FAIL</option><option>N/A</option></select>
+          <select id="categoryFilter"><option value="">전체 분류</option></select>
+          <button id="addTest" class="btn primary">+ 테스트 추가</button>
+        </div>
+        <div class="panel table-panel">
+          <div class="table-scroll"><table><thead><tr><th>ID</th><th>제목</th><th>분류</th><th>결과</th><th>수정일</th><th></th></tr></thead><tbody id="testTable"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="bugsView" class="view">
+        <div class="toolbar"><div class="section-title"><p class="eyebrow">ISSUE TRACKING</p><h2>버그 관리</h2></div><button id="addBug" class="btn primary">+ 버그 등록</button></div>
+        <div id="bugGrid" class="bug-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="testModal">
+    <form id="testForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">TEST CASE</p><h2 id="testModalTitle">테스트 추가</h2></div><button type="button" class="close-btn" data-close="testModal">×</button></div>
+      <input type="hidden" id="testKey">
+      <label>테스트 제목<input id="testTitle" required></label>
+      <div class="form-row"><label>분류<input id="testCategory" required list="categoryList"></label><label>결과<select id="testResult"><option>PASS</option><option>FAIL</option><option>N/A</option></select></label></div>
+      <datalist id="categoryList"></datalist>
+      <label>선행 조건<textarea id="testPrerequisite" rows="2"></textarea></label>
+      <label>테스트 절차<textarea id="testSteps" rows="3"></textarea></label>
+      <label>기대 결과<textarea id="testExpected" rows="2" required></textarea></label>
+      <label>실제 결과<textarea id="testActual" rows="2"></textarea></label>
+      <div class="modal-actions"><button type="button" class="btn secondary" data-close="testModal">취소</button><button type="submit" class="btn primary">저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="bugModal">
+    <form id="bugForm" method="dialog">
+      <div class="modal-head"><div><p class="eyebrow">BUG REPORT</p><h2 id="bugModalTitle">버그 등록</h2></div><button type="button" class="close-btn" data-close="bugModal">×</button></div>
+      <input type="hidden" id="bugKey">
+      <label>버그 제목<input id="bugTitle" required></label>
+      <label>발생 조건<textarea id="bugCondition" rows="2" required></textarea></label>
+      <label>실제 발생 현상<textarea id="bugOccurrence" rows="3" required></textarea></label>
+      <div class="form-row"><label>심각도<select id="bugSeverity"><option>Critical</option><option>Major</option><option>Minor</option><option>Trivial</option></select></label><label>해결 상태<select id="bugStatus"><option>Open</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select></label></div>
+      <div class="modal-actions"><button type="button" class="btn secondary" data-close="bugModal">취소</button><button type="submit" class="btn primary">저장</button></div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
